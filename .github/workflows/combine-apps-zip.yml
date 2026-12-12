@@ -1,0 +1,32 @@
+name: Combine apps.zip parts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  combine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download parts
+        run: |
+          set -e
+          mkdir -p parts
+          base="https://github.com/kelegege-nb/buloutext01/releases/download/apps-20261212"
+          for i in 001 002 003 004 005; do
+            curl -fL --retry 5 --retry-delay 3 -o "parts/apps.zip.$i" "$base/apps.zip.$i"
+          done
+
+      - name: Combine and verify
+        run: |
+          set -e
+          cat parts/apps.zip.001 parts/apps.zip.002 parts/apps.zip.003 parts/apps.zip.004 parts/apps.zip.005 > apps.zip
+          ls -lh apps.zip
+          unzip -t apps.zip > /dev/null
+
+      - name: Upload combined asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload apps-20261212 apps.zip --repo kelegege-nb/buloutext01 --clobber
