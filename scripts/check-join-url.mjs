@@ -1,0 +1,15 @@
+﻿import { chromium } from 'playwright-core';
+const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const browser = await chromium.launch({ executablePath: EDGE, headless: true });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-CN' });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto('http://localhost:3002/join', { waitUntil: 'networkidle' });
+await page.getByRole('button', { name: /示例班级/ }).click();
+await page.waitForURL('**/board', { timeout: 20000 });
+await page.waitForTimeout(600);
+console.log('final url:', page.url());
+console.log('class:', await page.locator('.class-title').innerText());
+console.log('errors:', errors.length ? errors : 'none');
+await browser.close();

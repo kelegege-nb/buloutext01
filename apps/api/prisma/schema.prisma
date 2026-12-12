@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Class {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  school          String
+  termStart       DateTime
+  termEnd         DateTime
+  creatorNickname String
+  createdAt       DateTime @default(now())
+
+  members Member[]
+  courses Course[]
+  tasks   Task[]
+  audits  AuditLog[]
+}
+
+model Member {
+  id           String   @id @default(cuid())
+  classId      String
+  nickname     String
+  avatarSeed   String
+  joinedAt     DateTime @default(now())
+  lastActiveAt DateTime @default(now())
+
+  class     Class      @relation(fields: [classId], references: [id], onDelete: Cascade)
+  confirms  Confirm[]
+  dones     Done[]
+  reminders Reminder[]
+  audits    AuditLog[]
+
+  @@unique([classId, nickname])
+  @@index([classId])
+}
+
+model Course {
+  id        String @id @default(cuid())
+  classId   String
+  name      String
+  teacher   String @default("")
+  location  String @default("")
+  color     String
+  weekday   Int
+  startTime String
+  endTime   String
+  weeks     String @default("[]")
+
+  class Class  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  tasks Task[]
+
+  @@unique([classId, name, weekday, startTime])
+  @@index([classId])
+}
+
+model Task {
+  id             String   @id @default(cuid())
+  classId        String
+  courseId       String
+  title          String
+  type           String
+  dueAt          DateTime
+  submitMethod   String   @default("online")
+  submitLocation String?
+  note           String?
+  status         String   @default("active")
+  rawTexts       String   @default("[]")
+  confirmCount   Int      @default(1)
+  createdBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  class     Class      @relation(fields: [classId], references: [id], onDelete: Cascade)
+  course    Course     @relation(fields: [courseId], references: [id])
+  confirms  Confirm[]
+  dones     Done[]
+  reminders Reminder[]
+
+  @@index([classId, status])
+  @@index([courseId])
+}
+
+model Confirm {
+  id        String   @id @default(cuid())
+  taskId    String
+  memberId  String
+  rawText   String
+  createdAt DateTime @default(now())
+
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([memberId])
+}
+
+model Done {
+  id       String   @id @default(cuid())
+  taskId   String
+  memberId String
+  doneAt   DateTime @default(now())
+
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, memberId])
+  @@index([memberId])
+}
+
+model Reminder {
+  id          String    @id @default(cuid())
+  taskId      String
+  memberId    String
+  offsetHours Int
+  firedAt     DateTime?
+  status      String    @default("pending")
+
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, memberId, offsetHours])
+  @@index([memberId])
+}
+
+/**
+ * 审计日志是规格之外唯一新增的表。
+ * FR-08 要求“删除必须记录是谁删的”，但 Task 表没有 deletedBy 字段，
+ * 为了不改动你定死的 Task 字段，这里用独立日志表承载删除、踢人、举报。
+ */
+model AuditLog {
+  id         String   @id @default(cuid())
+  classId    String
+  actorId    String
+  action     String
+  targetType String
+  targetId   String
+  detail     String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  class Class  @relation(fields: [classId], references: [id], onDelete: Cascade)
+  actor Member @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([classId, action])
+}

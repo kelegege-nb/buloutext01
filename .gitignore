@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+apps/api/prisma/dev.db
+apps/api/prisma/dev.db-journal
+apps/api/prisma/dev.db-wal
+apps/api/prisma/dev.db-shm
+test-results/
+screenshots/
+*.log
+
+# 本地打包与部署生成物，不进入源码仓库
+apps.zip
+*.zip
+deploy/
+.vercel/
